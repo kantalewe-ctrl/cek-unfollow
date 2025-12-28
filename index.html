@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cek Unfollow • Aesthetic</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --bg:#0b0b14;
+  --card:#151526;
+  --pink:#ff6fae;
+  --soft:#a1a1c9;
+}
+*{box-sizing:border-box;font-family:Poppins}
+body{margin:0;background:linear-gradient(120deg,#0b0b14,#120a1a);color:#fff}
+.container{max-width:420px;margin:auto;padding:20px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:15px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+h1,h2{margin:0 0 10px}
+h1{font-size:22px;text-align:center;color:var(--pink)}
+input,textarea,button{
+  width:100%;border:none;border-radius:12px;padding:12px;margin-top:8px;
+}
+input,textarea{background:#0f0f1f;color:#fff}
+textarea{height:120px}
+button{background:var(--pink);color:#000;font-weight:600;cursor:pointer}
+button.secondary{background:#23233d;color:#fff}
+small{color:var(--soft)}
+.unfollow{color:#ff7a7a}
+.follow{color:#7dffb3}
+.hidden{display:none}
+hr{border:none;border-top:1px solid #2a2a45;margin:12px 0}
+.list{max-height:120px;overflow:auto}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#23233d;margin:4px 4px 0 0;font-size:12px}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <!-- LOGIN / REGISTER -->
+  <div class="card" id="auth">
+    <h1>🔐 Login</h1>
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <button class="secondary" onclick="register()">Register</button>
+    <small>*Data disimpan lokal di browser</small>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="hidden">
+
+    <div class="card">
+      <h1>✨ Cek Unfollow</h1>
+      <small id="welcome"></small>
+      <textarea id="followersInput" placeholder="1 username per baris"></textarea>
+      <button onclick="saveAndCheck()">Simpan & Cek</button>
+      <button class="secondary" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="card">
+      <h2>🚫 Unfollow Hari Ini</h2>
+      <div id="todayUnfollow">-</div>
+    </div>
+
+    <div class="card">
+      <h2>📜 Riwayat Unfollow</h2>
+      <div class="list" id="history"></div>
+    </div>
+
+    <div class="card">
+      <h2>📊 Grafik Followers</h2>
+      <canvas id="chart"></canvas>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let currentUser=null, chart=null;
+
+const db = JSON.parse(localStorage.getItem("cekUnfollowDB")||"{}");
+function saveDB(){localStorage.setItem("cekUnfollowDB",JSON.stringify(db))}
+
+function register(){
+  const u=username.value.trim(), p=password.value;
+  if(!u||!p) return alert("Lengkapi data");
+  if(db[u]) return alert("Username sudah ada");
+  db[u]={password:p, snapshots:[], history:[]};
+  saveDB(); alert("Register berhasil");
+}
+
+function login(){
+  const u=username.value.trim(), p=password.value;
+  if(!db[u]||db[u].password!==p) return alert("Login gagal");
+  currentUser=u;
+  auth.classList.add("hidden");
+  app.classList.remove("hidden");
+  welcome.innerText=`Halo, ${u}`;
+  renderHistory(); renderChart();
+}
+
+function logout(){location.reload()}
+
+function saveAndCheck(){
+  const list=followersInput.value.split("\n").map(x=>x.trim()).filter(Boolean);
+  const today=new Date().toISOString().slice(0,10);
+  const user=db[currentUser];
